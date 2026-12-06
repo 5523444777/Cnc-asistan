@@ -286,6 +286,8 @@ details.lim summary b{color:var(--ink)}
 <div class="scroll"><table class="tbl" id="c-near"></table></div>
 <details style="margin-top:16px"><summary class="lb" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Tüm numaralı, harfli ve kesirli matkaplar</summary><div class="scroll"><table class="tbl" id="c-all"></table></div></details>
 </section>
+<style>.foot{margin-top:40px;padding-top:14px;border-top:3px solid var(--ink);display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;font-size:15px;color:var(--mut)}.foot b{color:var(--ink);font-stretch:112%}</style>
+<footer class="foot"><span>Geliştirici: <b>A. Kadir Ülker</b></span><span>CNC Cep Asistanı · sürüm 1.1</span></footer>
 </main>
 <div class="mini" id="mini" aria-hidden="true"><span><small>n</small><b id="mi-s">–</b></span><span><small>vf</small><b id="mi-f">–</b> <small>mm/dk</small></span></div>
 
@@ -622,6 +624,6 @@ tForm(null);tRender();sCalc();gRender();cNear();route();
 #sf[data-op=delme] .mill{display:none}
 #sf:not([data-op=delme]) .drl{display:none}
 </style>
-<script>if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}</script>
+<script>if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}</script>
 </body>
 </html>
