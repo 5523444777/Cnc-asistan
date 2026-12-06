@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e4002b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CNC Asistan">
+<title>CNC Cep Asistanı</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE shop-floor work tool, exact like an aerospace process sheet
+   IDEA a machinist's handbook page and setup sheet: strict left edge, huge hanging numerals, spec references
+   PICTURE live n and vf numerals with range gauges against the router limit, plus the side section of tool and sheet
+   COLOUR white, black, signal red, one grey; night #0e0e0e
+   TYPE Archivo wide 800 for numerals and titles + Archivo text
+   LAYOUT laptop: inputs left, results right and sticky; phone: inputs, results, slim sticky n/vf bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#d9d9d9,#2f2f2f);--pan:light-dark(#f2f2f2,#191919);--red:light-dark(#e4002b,#ff4466);--redbg:light-dark(#fde7eb,#3a0d17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:10px max(16px,4vw) 0}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+.brand i{width:18px;height:18px;background:var(--red);flex:none}
+.brand h1{font-size:clamp(22px,3.6vw,30px)}
+.brand span{color:var(--mut);font-size:14px}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:6px auto 0}
+.nav a{flex:none;display:flex;align-items:center;padding:8px 13px;min-height:44px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:4px solid transparent;margin-bottom:-3px}
+.nav a.on{color:var(--ink);border-color:var(--red)}
+.nav a:focus-visible{outline:3px solid var(--red)}
+</style>
+<header class="top">
+<div class="brand"><i></i><h1>CNC Cep Asistanı</h1><span>Alüminyum sac · ISO 3002 / ISO 13399 terimleri · AMS / EN AW malzeme</span></div>
+<nav class="nav" id="nav"><a href="#sac">Sac router</a><a href="#tol">GD&amp;T özet</a><a href="#takimlar">Takımlar</a><a href="#kodlar">G/M kod</a><a href="#cevirici">Çevirici</a></nav>
+</header>
+
+<style>
+main{padding:20px max(16px,4vw) 110px;max-width:1240px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.vh{margin-bottom:16px}.vh h2{font-size:clamp(28px,4vw,40px)}.vh p{margin:6px 0 0;color:var(--mut);max-width:64ch}
+.calc{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.calc{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.res{position:sticky;top:118px;align-self:start;max-height:calc(100vh - 130px);overflow-y:auto;padding-right:4px}}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f>label,.lb{font-size:14px;color:var(--mut);font-weight:600}
+.f>label b{color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:0 10px}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto;position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.seg span{display:flex;align-items:center;justify-content:center;padding:8px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:6px;font-weight:600;cursor:pointer;white-space:nowrap}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+span{outline:3px solid var(--red)}
+.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:6px;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sm{min-height:38px;padding:4px 10px;font-size:14px}
+.btn.red{border-color:var(--red);color:var(--red)}
+details.lim{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+details.lim summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--mut);font-weight:600}
+details.lim summary b{color:var(--ink)}
+.spec{margin:2px 0 14px;padding:12px 14px;border-left:5px solid var(--ink);background:var(--pan);font-size:15px}
+.spec b{font-stretch:112%;font-size:18px;display:block;margin-bottom:2px}
+.spec span{display:inline-block;margin:2px 10px 2px 0;max-width:100%}
+.spec em{font-style:normal;color:var(--mut)}
+.res{border-top:6px solid var(--ink);padding-top:14px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px 28px}
+.g .k{font-size:14px;font-weight:700;color:var(--mut)}
+.g .v{font-stretch:112%;font-weight:800;font-size:clamp(46px,7vw,66px);line-height:1;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.g .u{font-size:15px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0;font-stretch:100%}
+.g .alt{font-size:15px;color:var(--mut);margin-top:3px}
+.bar{position:relative;height:14px;background:var(--pan);border:1px solid var(--line);margin:10px 0 4px}
+.bar .rng{position:absolute;top:0;bottom:0;background:var(--ink)}
+.bar .mk{position:absolute;top:-6px;bottom:-6px;width:5px;margin-left:-2px;background:var(--red)}
+.gl{display:flex;justify-content:space-between;gap:4px 10px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.gl span{white-space:nowrap}
+.pic{background:var(--pan);border:1px solid var(--line);margin-top:18px}
+.pic svg{display:block;width:100%;height:auto;max-height:210px}
+.cap{font-size:14px;color:var(--mut);margin:6px 0 0}
+.tbl{width:100%;border-collapse:collapse;margin-top:16px}
+.tbl th,.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:14px;color:var(--mut)}
+.kv .hd td{border-bottom:0;padding-bottom:2px;font-weight:600}
+.kv .hd td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.kv .ex td{padding-top:0;color:var(--mut);font-size:14px;line-height:1.45}
+.kv .sy{display:inline-block;min-width:2.6em;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:var(--red)}
+.kv small{display:block;color:var(--mut);font-size:14px;line-height:1.45;margin-top:3px}
+@media(max-width:600px){.kv .hd td:last-child{white-space:normal}}
+.warn{margin-top:12px;padding:10px 12px;background:var(--redbg);border-left:4px solid var(--red);font-size:15px}
+.res h3{font-size:20px;margin-top:24px;padding-top:12px;border-top:2px solid var(--ink)}
+.res ul,.res ol{margin:8px 0 0;padding-left:20px}
+.res li{margin:6px 0;font-size:15px}
+.res li b{font-weight:700}
+.step{font-variant-numeric:tabular-nums}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:var(--pan);padding:10px 12px;border:1px solid var(--line);overflow-x:auto;white-space:pre;margin:8px 0}
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;gap:14px;justify-content:space-around;background:var(--ink);color:var(--bg);padding:10px 16px;font-weight:800;font-stretch:112%;font-size:21px;white-space:nowrap}
+.mini small{font-size:13px;font-weight:600;opacity:.75;margin-right:6px;font-stretch:100%}
+@media(max-width:899px){.mini.on{display:flex}}
+@media(max-width:600px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+<main>
+
+<!-- SAC ROUTER -->
+<section class="view" id="v-sac">
+<div class="vh"><h2>Alüminyum sac router</h2><p>Malzemeyi AMS / QQ-A-250 / EN AW kodu ve temperiyle seçin, kalınlığı ve takımı girin. İş mili devri n ve tabla ilerlemesi vf; min, önerilen ve maks olarak, router sınırına göre hesaplanır.</p></div>
+<div class="calc">
+<form id="sf" onsubmit="return false">
+<div class="f"><label for="s-mat">Alaşım, temper ve spesifikasyon</label><select id="s-mat"></select></div>
+<div class="spec" id="s-spec"></div>
+<div class="row">
+<div class="f"><label for="s-kal">Kalınlık t</label><select id="s-kal"></select></div>
+<div class="f" id="s-kcw" hidden><label for="s-kc">Özel kalınlık</label><input id="s-kc" type="number" step="0.001" min="0.005" value="0.040" inputmode="decimal"></div>
+<div class="f" id="s-kuw" hidden><label for="s-ku">Birim</label><select id="s-ku"><option value="in">inç</option><option value="mm">mm</option></select></div>
+</div>
+<div class="f"><label for="s-tool">Takım (router çakısı, parmak freze veya matkap)</label><select id="s-tool"></select></div>
+<div class="row">
+<div class="f"><label for="s-d"><b>DC</b>Çap (mm)</label><input id="s-d" type="number" step="0.001" inputmode="decimal"></div>
+<div class="f"><label for="s-z"><b>ZEFP</b>Ağız</label><input id="s-z" type="number" step="1" min="1"></div>
+<div class="f mill"><label for="s-r"><b>RE</b>Köşe radüsü (mm)</label><input id="s-r" type="number" step="0.1" min="0"></div>
+<div class="f drl"><label for="s-a"><b>SIG</b>Uç açısı (°)</label><input id="s-a" type="number" step="1" min="60" max="180"></div>
+<div class="f"><label for="s-m">Kesici malzeme</label><select id="s-m"><option value="karbur">Karbür (HM)</option><option value="hss">HSS</option></select></div>
+</div>
+<div class="row mill">
+<div class="f"><label for="s-bit">Son paso</label><select id="s-bit"><option value="sp">Spoilboard'a gir</option><option value="os">Onion skin 0.1 mm bırak</option></select></div>
+<div class="f"><label for="s-len">Kesim boyu (mm, süre için)</label><input id="s-len" type="number" step="10" min="0" value="1200" inputmode="decimal"></div>
+</div>
+<details class="lim"><summary>Router sınırları: <b id="s-limt"></b></summary>
+<div class="row">
+<div class="f"><label for="s-smin">Min devir (min⁻¹)</label><input id="s-smin" type="number" step="100" inputmode="numeric"></div>
+<div class="f"><label for="s-smax">Maks devir (min⁻¹)</label><input id="s-smax" type="number" step="100" inputmode="numeric"></div>
+<div class="f"><label for="s-fmax">Maks ilerleme (mm/dk)</label><input id="s-fmax" type="number" step="100" inputmode="numeric"></div>
+</div></details>
+<p class="cap">Değerler takım üreticisi kataloglarındaki karbür / alüminyum aralıklarına dayanan başlangıç değerleridir. Onaylı proses kartı, çizim ve müşteri spesifikasyonu her zaman önceliklidir.</p>
+</form>
+<div class="res" id="s-res" aria-live="polite"></div>
+</div>
+</section>
+
+
+<!-- TOLERANS -->
+<style>
+.gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.gd div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:2px solid var(--ink)}
+.gd b{grid-row:span 3;font-size:34px;line-height:1;text-align:center;font-weight:400}
+.gd strong{font-stretch:112%;font-size:18px}
+.gd span{font-size:15px}
+.gd small{font-size:14px;color:var(--mut)}
+.gh{font-size:22px;margin:26px 0 10px}
+.fcf{display:inline-flex;border:2px solid var(--ink);font-size:22px;font-weight:700;margin:6px 0 8px;max-width:100%;overflow-x:auto}
+.fcf span{padding:6px 14px;border-right:2px solid var(--ink);white-space:nowrap}
+.fcf span:last-child{border-right:0}
+.read{font-size:16px;max-width:64ch;margin:0}
+</style>
+<section class="view" id="v-tol">
+<div class="vh"><h2>GD&amp;T kısa özet</h2><p>Çizimdeki geometrik tolerans sembollerinin sac parçada ne anlama geldiği. Sayısal değer her zaman çizimdedir.</p></div>
+
+<h3 class="gh">Tolerans çerçevesi nasıl okunur</h3>
+<div class="fcf" aria-label="Örnek tolerans çerçevesi"><span>⌖</span><span>Ø0.010 Ⓜ</span><span>A</span><span>B</span><span>C</span></div>
+<p class="read">“Bu delik, A, B ve C referanslarına göre teorik yerinden en fazla Ø0.010 kadar kayabilir. Delik büyüdükçe izin artar (Ⓜ).” Soldan sağa: sembol, tolerans, referanslar.</p>
+
+<h3 class="gh">Sacda kullanılan semboller</h3>
+<div class="gd">
+<div><b>⏥</b><strong>Düzlemsellik</strong><span>Yüzey ne kadar düz.</span><small>Sacda: levhanın çarpıklığı, eğilmesi.</small></div>
+<div><b>⏤</b><strong>Doğruluk</strong><span>Bir kenar ya da çizgi ne kadar düz.</span><small>Sacda: kesilen uzun düz kenar.</small></div>
+<div><b>⟂</b><strong>Diklik</strong><span>Bir kenarın referansa 90° durması.</span><small>Sacda: iki kenarın birbirine dikliği.</small></div>
+<div><b>∥</b><strong>Paralellik</strong><span>Bir kenarın referansa paralel olması.</span><small>Sacda: karşılıklı iki kenar.</small></div>
+<div><b>∠</b><strong>Açısallık</strong><span>Bir kenarın referansa belirli açıda durması.</span><small>Sacda: pahlı veya açılı kesilmiş kenar.</small></div>
+<div><b>⌖</b><strong>Pozisyon</strong><span>Delik veya kesimin olması gereken yerden ne kadar kayabileceği.</span><small>Sacda: perçin ve bağlantı delikleri.</small></div>
+<div><b>⌓</b><strong>Yüzey profili</strong><span>Kenarın CAD konturuna ne kadar yakın olduğu; içe ve dışa izin verilen bant.</span><small>Sacda: router ile kesilen dış ve iç kontur.</small></div>
+<div><b>⌒</b><strong>Çizgi profili</strong><span>Yüzey profilinin tek bir kesitteki hâli.</span><small>Sacda: kavisli kenarın belirli kesiti.</small></div>
+</div>
+<p class="cap">Dairesellik, silindiriklik ve salgı gibi semboller torna parçaları içindir; sac parçada nadiren görülür.</p>
+
+<h3 class="gh">İşaretler</h3>
+<div class="gd">
+<div><b>A</b><strong>Referans (datum)</strong><span>Ölçümün başladığı yüzey, kenar veya delik.</span><small>Sacda: A genelde levha yüzeyi, B ve C iki kenar veya iki delik.</small></div>
+<div><b style="font-size:20px;border:2px solid var(--ink);padding:6px 2px;align-self:start">25</b><strong>Kutulu ölçü (basic)</strong><span>Teorik tam ölçü; kendi toleransı yoktur.</span><small>İzin verilen sapma tolerans çerçevesinden gelir.</small></div>
+<div><b>Ⓜ</b><strong>MMC · en çok malzeme</strong><span>Delikte en küçük çap. Delik bundan büyüdükçe pozisyon toleransı artar (bonus).</span><small>Perçin deliklerinde en sık görülen işaret.</small></div>
+<div><b>Ⓛ</b><strong>LMC · en az malzeme</strong><span>Delikte en büyük çap.</span><small>Delik ile kenar arasındaki et kalınlığını korumak için kullanılır.</small></div>
+<div><b>Ø</b><strong>Çap bölgesi</strong><span>Çerçevede Ø varsa tolerans bölgesi dairedir.</span><small>Pozisyonda Ø0.010: merkez 0.010 çaplı daire içinde kalmalı.</small></div>
+<div><b>Ⓤ</b><strong>Eşit olmayan profil</strong><span>Profil bandının daha büyük kısmı bir yöne verilir.</span><small>Örnek: ⌓ 0.030 Ⓤ 0.010 → 0.010 dışa, 0.020 içe.</small></div>
+<div><b>Ⓕ</b><strong>Serbest hâl</strong><span>Parça bağlanmadan, kendi hâlinde ölçülür.</span><small>İnce sacda önemli: bağlanınca düzelen sac, serbestte çarpık olabilir.</small></div>
+<div><b>○</b><strong>Tüm çevre (all around)</strong><span>Tolerans çerçevesinin ok çizgisinin kırıldığı yerdeki küçük daire: tolerans konturun tamamına uygulanır.</span><small>Sacda: kesilen parçanın tüm dış konturu.</small></div>
+</div>
+
+<h3 class="gh">Genel tolerans</h3>
+<p class="read">Antette “ISO 2768-mK” gibi bir yazı varsa, toleransı yazılmamış ölçüler o tablonun sınıfına göre kabul edilir (m: orta, K: geometrik orta sınıf). İnç çizimlerde antetteki “.XX ±0.03” gibi değerler, ölçünün ondalık hane sayısına göre geçerlidir.</p>
+<p class="cap">Kaynak: ASME Y14.5 ve ISO 1101 sembolleri. Sembol çizimleri yazı tipine göre biraz farklı görünebilir.</p>
+</section>
+
+<!-- TAKIMLAR -->
+<style>
+.two{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}}
+.tl td:nth-child(n+3){font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl .act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border:1px solid var(--line);border-radius:20px;color:var(--mut);white-space:nowrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.note{margin:10px 0 0;font-size:15px;color:var(--mut)}
+</style>
+<section class="view" id="v-takimlar">
+<div class="vh"><h2>Takım kütüphanesi</h2><p>Takım ölçüleri ISO 13399 sembolleriyle tutulur: DC çap, ZEFP ağız sayısı, RE köşe radüsü, APMX kesme boyu, SIG matkap uç açısı. Yeni takım varsayılan olarak 2 ağız ve RE 0.5 ile gelir; liste bu cihazda saklanır.</p></div>
+<div class="two">
+<form id="tf" onsubmit="return false">
+<h3 id="t-h" style="font-size:20px;margin-bottom:10px">Yeni takım</h3>
+<div class="f"><label for="t-tip">Tip</label><select id="t-tip"><option value="router">Router çakısı</option><option value="freze">Parmak freze</option><option value="matkap">Matkap</option></select></div>
+<div class="f"><label for="t-ad">Ad / katalog kodu</label><input id="t-ad" type="text" maxlength="70" placeholder="Örn. Router 5/16&quot; 2 ağız"></div>
+<div class="row">
+<div class="f"><label for="t-d"><b>DC</b>Çap</label><input id="t-d" type="number" step="0.0001" min="0" inputmode="decimal"></div>
+<div class="f"><label for="t-du">Birim</label><select id="t-du"><option value="mm">mm</option><option value="in">inç</option></select></div>
+<div class="f"><label for="t-z"><b>ZEFP</b>Ağız</label><input id="t-z" type="number" step="1" min="1" value="2"></div>
+<div class="f" id="t-rw"><label for="t-r"><b>RE</b>Köşe radüsü (mm)</label><input id="t-r" type="number" step="0.1" min="0" value="0.5"></div>
+<div class="f"><label for="t-l"><b>APMX</b>Kesme boyu (mm)</label><input id="t-l" type="number" step="0.5" min="0" placeholder="isteğe bağlı" inputmode="decimal"></div>
+<div class="f" id="t-aw" hidden><label for="t-a"><b>SIG</b>Uç açısı (°)</label><input id="t-a" type="number" step="1" value="135"></div>
+<div class="f"><label for="t-m">Kesici malzeme</label><select id="t-m"><option value="karbur">Karbür (HM)</option><option value="hss">HSS</option></select></div>
+</div>
+<p class="warn" id="t-err" hidden></p>
+<div class="btns"><button class="btn pri" id="t-save" type="button">Kaydet</button><button class="btn" id="t-new" type="button">Temizle</button></div>
+</form>
+<div>
+<div class="seg" role="radiogroup" aria-label="Takım filtresi">
+<label><input type="radio" name="tfl" value="hepsi" checked><span>Hepsi</span></label>
+<label><input type="radio" name="tfl" value="router"><span>Router</span></label>
+<label><input type="radio" name="tfl" value="freze"><span>Freze</span></label>
+<label><input type="radio" name="tfl" value="matkap"><span>Matkap</span></label></div>
+<div class="scroll"><table class="tbl tl stack" id="t-list"></table></div>
+<div class="btns"><button class="btn red" id="t-reset" type="button">Önerilen listeye dön</button></div>
+<p class="note">Önerilen liste: inç router çakıları (1/8", 3/16", 1/4", 3/8", 1/2"), tek ağız O-flute, Seco Ø12 parmak frezeler, perçin matkapları (#40, #30, #21, #11) ve metrik matkaplar.</p>
+</div>
+</div>
+</section>
+
+<!-- KODLAR -->
+<style>
+.gk{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:760px){.gk{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}}
+.gk div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gk b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;overflow-wrap:anywhere}
+.gk span{overflow-wrap:anywhere}
+.gk small{display:block;color:var(--mut);font-size:13px}
+</style>
+<section class="view" id="v-kodlar">
+<div class="vh"><h2>G ve M kodları</h2><p>Fanuc ve Sinumerik için sık kullanılan komutlar (G kodları ISO 6983 temellidir). Makine üreticisine göre farklılık olabilir; kendi makine kitapçığınız esastır.</p></div>
+<div class="row" style="max-width:760px">
+<div class="f"><label for="g-q">Ara</label><input id="g-q" type="search" placeholder="G83, gagalama, CYCLE…"></div>
+</div>
+<div class="seg" role="radiogroup" aria-label="Kontrol filtresi" style="max-width:760px;margin-bottom:10px">
+<label><input type="radio" name="gfl" value="hepsi" checked><span>Hepsi</span></label>
+<label><input type="radio" name="gfl" value="Ortak"><span>Ortak</span></label>
+<label><input type="radio" name="gfl" value="Fanuc"><span>Fanuc</span></label>
+<label><input type="radio" name="gfl" value="Sinumerik"><span>Sinumerik</span></label>
+<label><input type="radio" name="gfl" value="M"><span>M kodları</span></label></div>
+<div class="gk" id="g-list"></div>
+</section>
+
+<!-- CEVIRICI -->
+<style>
+.cv{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+@media(min-width:760px){.cv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cv .cr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cv .ct{grid-column:1/-1;font-weight:700;font-size:15px}
+</style>
+<section class="view" id="v-cevirici">
+<div class="vh"><h2>Birim çevirici ve matkap ölçüleri</h2><p>İki kutudan birine yazın, diğeri anında çevrilir. Altta numaralı, harfli ve kesirli matkapların en yakın eşleri bulunur.</p></div>
+<div class="cv" id="c-list"></div>
+<h3 style="font-size:24px;margin-top:28px">Matkap bulucu</h3>
+<div class="row" style="max-width:560px;margin-top:10px">
+<div class="f"><label for="c-dv">Çap</label><input id="c-dv" type="number" step="0.001" value="3.3" inputmode="decimal"></div>
+<div class="f"><label for="c-du">Birim</label><select id="c-du"><option value="mm">mm</option><option value="in">inç</option></select></div>
+</div>
+<div class="scroll"><table class="tbl" id="c-near"></table></div>
+<details style="margin-top:16px"><summary class="lb" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Tüm numaralı, harfli ve kesirli matkaplar</summary><div class="scroll"><table class="tbl" id="c-all"></table></div></details>
+</section>
+</main>
+<div class="mini" id="mini" aria-hidden="true"><span><small>n</small><b id="mi-s">–</b></span><span><small>vf</small><b id="mi-f">–</b> <small>mm/dk</small></span></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const PI=Math.PI,IN=25.4;
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const val=id=>parseFloat($(id).value);
+const num=(x,d=0)=>{if(x==null||!isFinite(x))return '–';const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (x<0?'−':'')+s.join('.')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- malzeme verisi ----------
+ [id, ad, seri, EN AW (ISO 209 / EN 573-3), spesifikasyon, temper, vc katsayısı, fz katsayısı, kategori, alclad, kullanım] */
+const SER={1:'1xxx · saf alüminyum',3:'3xxx · Al-Mn',5:'5xxx · Al-Mg',6:'6xxx · Al-Mg-Si',2:'2xxx · Al-Cu',7:'7xxx · Al-Zn',8:'Al-Li'};
+const SAC=[
+['1050a','1050A-H14',1,'EN AW-1050A','EN 485 / EN 573-3','H14',1,.85,'yum',0,'Kapak, ekranlama, düşük dayanımlı şekillendirilmiş parçalar.'],
+['1100o','1100-O',1,'—','AMS 4001 · QQ-A-250/1 · ASTM B209','O',.95,.85,'yum',0,'Contalar, kapaklar, derin çekme parçaları.'],
+['1100h14','1100-H14',1,'—','AMS 4003 · QQ-A-250/1 · ASTM B209','H14',1,.85,'yum',0,'Kapaklar ve düşük yük taşıyan saclar.'],
+['3003o','3003-O',3,'EN AW-3003','AMS 4006 · QQ-A-250/2 · ASTM B209','O',.95,.85,'yum',0,'Şekillendirilmiş kanal (duct) ve kaporta parçaları.'],
+['3003h14','3003-H14',3,'EN AW-3003','AMS 4008 · QQ-A-250/2 · ASTM B209','H14',1,.85,'yum',0,'Yakıt hattı kelepçeleri, kanal ve kaplama parçaları.'],
+['5052o','5052-O',5,'EN AW-5052','AMS 4015 · QQ-A-250/8 · ASTM B209','O',.95,.9,'5x',0,'Şekillendirilmiş tank ve kaporta parçaları.'],
+['5052h32','5052-H32',5,'EN AW-5052','AMS 4016 · QQ-A-250/8 · ASTM B209','H32',1,.95,'5x',0,'Yakıt tankı, kaporta, korozyon direnci istenen sac parçalar.'],
+['5052h34','5052-H34',5,'EN AW-5052','AMS 4017 · QQ-A-250/8 · ASTM B209','H34',1,.95,'5x',0,'5052-H32’den biraz daha sert sac parçalar.'],
+['5083','5083-H111 / H321',5,'EN AW-5083','EN 485 · ASTM B209','H111',1,.95,'5x',0,'Kaynaklı yapılar, yer ekipmanı ve denizcilik.'],
+['5754','5754-H22',5,'EN AW-5754','EN 485','H22',1,.95,'5x',0,'Avrupa’da yaygın şekillendirilebilir yapısal sac.'],
+['6061o','6061-O',6,'EN AW-6061','AMS 4025 · QQ-A-250/11 · ASTM B209','O',.95,.85,'yum',0,'Şekillendirilip sonra ısıl işlem görecek parçalar.'],
+['6061t4','6061-T4',6,'EN AW-6061','AMS 4026 · QQ-A-250/11 · ASTM B209','T4',1,.95,'6x',0,'Şekillendirme sonrası T6’ya yaşlandırılacak parçalar.'],
+['6061t6','6061-T6',6,'EN AW-6061','AMS 4027 · QQ-A-250/11 · ASTM B209','T6',1,1,'6x',0,'Genel yapısal parçalar, braketler; kaynak edilebilir.'],
+['a6061t6','Alclad 6061-T6',6,'EN AW-6061','AMS 4023 · ASTM B209','T6',1,1,'6x',1,'Korozyona karşı kaplamalı genel yapısal sac.'],
+['6082t6','6082-T6',6,'EN AW-6082','EN 485','T6',1,1,'6x',0,'Avrupa’da 6061 muadili yapısal alaşım.'],
+['2014o','2014-O',2,'EN AW-2014','AMS 4028 · QQ-A-250/3 · ASTM B209','O',.95,.85,'yum',0,'Şekillendirilip ısıl işlem görecek yüksek dayanımlı parçalar.'],
+['2014t6','2014-T6',2,'EN AW-2014','AMS 4029 · QQ-A-250/3 · ASTM B209','T6',.9,.9,'2x',0,'Yüksek dayanımlı yapısal parçalar.'],
+['2017a','2017A-T4',2,'EN AW-2017A','EN 485 / EN 573-3','T4',.9,.9,'2x',0,'Duralümin; Avrupa’da yapısal parça ve bağlantı elemanları.'],
+['2024o','2024-O',2,'EN AW-2024','AMS 4035 · QQ-A-250/4 · ASTM B209','O',.95,.85,'yum',0,'Şekillendirilip T42’ye ısıl işlem görecek parçalar.'],
+['2024t3','2024-T3',2,'EN AW-2024','AMS 4037 · QQ-A-250/4 · ASTM B209','T3',.9,.9,'2x',0,'Gövde yapısı, yorulmaya dayanıklı parçalar; havacılığın temel sacı.'],
+['a2024o','Alclad 2024-O',2,'EN AW-2024','AMS 4040 · QQ-A-250/5 · ASTM B209','O',.95,.85,'yum',1,'Şekillendirilecek kaplamalı gövde parçaları.'],
+['a2024t3','Alclad 2024-T3',2,'EN AW-2024','AMS 4041 · QQ-A-250/5 · ASTM B209','T3',.9,.9,'2x',1,'Gövde kaplaması (skin), kaplamalı yapısal sac.'],
+['2024t81','2024-T81',2,'EN AW-2024','QQ-A-250/4 · ASTM B209','T81',.9,.9,'2x',0,'Yüksek sıcaklıkta daha iyi dayanım isteyen parçalar.'],
+['a2024t81','Alclad 2024-T81',2,'EN AW-2024','AMS 4478 · QQ-A-250/5','T81',.9,.9,'2x',1,'Kaplamalı, yapay yaşlandırılmış yapısal sac.'],
+['2219o','2219-O',2,'EN AW-2219','AMS 4031 · QQ-A-250/30 · ASTM B209','O',.9,.85,'yum',0,'Şekillendirilip ısıl işlem görecek kaynaklı yapılar.'],
+['2219t8','2219-T81 / T87',2,'EN AW-2219','QQ-A-250/30 · ASTM B209','T81',.85,.9,'2x',0,'Yüksek sıcaklık ve kaynaklı yapılar (yakıt / oksitleyici tankları).'],
+['a2524t3','Alclad 2524-T3',2,'—','AMS 4296','T3',.9,.9,'2x',1,'Yeni nesil gövde kaplaması; 2024’e göre daha yüksek hasar toleransı.'],
+['a2424t3','Alclad 2424-T3',2,'—','AMS 4270','T3',.9,.9,'2x',1,'Hasar toleranslı gövde kaplaması.'],
+['7075o','7075-O',7,'EN AW-7075','AMS 4044 · QQ-A-250/12 · ASTM B209','O',.95,.85,'yum',0,'Şekillendirilip T6’ya ısıl işlem görecek parçalar.'],
+['7075t6','7075-T6',7,'EN AW-7075','AMS 4045 · QQ-A-250/12 · ASTM B209','T6',.9,.9,'7x',0,'Kanat ve yüksek dayanımlı yapısal parçalar.'],
+['a7075o','Alclad 7075-O',7,'EN AW-7075','AMS 4048 · QQ-A-250/13 · ASTM B209','O',.95,.85,'yum',1,'Şekillendirilecek kaplamalı yüksek dayanımlı sac.'],
+['a7075t6','Alclad 7075-T6',7,'EN AW-7075','AMS 4049 · QQ-A-250/13 · ASTM B209','T6',.9,.9,'7x',1,'Kaplamalı kanat ve gövde kaplaması.'],
+['7075t73','7075-T73',7,'EN AW-7075','QQ-A-250/24 · ASTM B209','T73',.9,.9,'7x',0,'Gerilmeli korozyon çatlağı (SCC) riski olan parçalar.'],
+['7075t76','7075-T76',7,'EN AW-7075','AMS 4315 · QQ-A-250/24','T76',.9,.9,'7x',0,'Pul pul (exfoliation) korozyon direnci istenen parçalar.'],
+['a7475t761','Alclad 7475-T761',7,'EN AW-7475','AMS 4100','T761',.9,.9,'7x',1,'Yüksek kırılma tokluğu gereken kanat ve gövde kaplaması.'],
+['a7475t61','Alclad 7475-T61',7,'EN AW-7475','AMS 4207','T61',.9,.9,'7x',1,'Yüksek tokluklu kaplamalı sac.'],
+['2198t8','2198-T8 (Al-Li)',8,'—','Uçak üreticisi malzeme spesifikasyonu','T8',.85,.85,'li',0,'Hafif gövde kaplaması (yeni nesil uçaklar).']
+].map(a=>({id:a[0],ad:a[1],s:a[2],en:a[3],spec:a[4],tmp:a[5],v:a[6],f:a[7],cat:a[8],clad:a[9],use:a[10]}));
+const TEMPER={O:'O: tavlanmış, en yumuşak hâl; en iyi şekillendirilebilirlik, en düşük dayanım.',H14:'H14: yalnız soğuk şekillendirme ile sertleştirilmiş, yarım sert.',H22:'H22: soğuk şekillendirme sonrası kısmi tavlama, çeyrek sert.',H32:'H32: soğuk şekillendirme ve stabilizasyon, çeyrek sert.',H34:'H34: soğuk şekillendirme ve stabilizasyon, yarım sert.',H111:'H111: tavlama sonrası hafif soğuk şekillendirme (H321: stabilize edilmiş özel temper).',T3:'T3: çözeltiye alma, soğuk işlem, doğal yaşlandırma.',T4:'T4: çözeltiye alma ve doğal yaşlandırma.',T6:'T6: çözeltiye alma ve yapay yaşlandırma; tam dayanım.',T61:'T61: çözeltiye alma ve özel yapay yaşlandırma.',T73:'T73: aşırı yaşlandırma; gerilmeli korozyon çatlağına (SCC) en yüksek direnç.',T76:'T76: aşırı yaşlandırma; pul pul (exfoliation) korozyona direnç.',T761:'T761: 7475 sac için T76 tipi aşırı yaşlandırma.',T81:'T81: çözeltiye alma, soğuk işlem ve yapay yaşlandırma (T87: daha fazla soğuk işlem).',T8:'T8: çözeltiye alma, soğuk işlem ve yapay yaşlandırma.'};
+const CATN={
+ yum:'Yumuşak ve yapışkan malzeme: talaş kesici ağza kaynar (BUE), kenar sıvanır. Tek ağız O-flute veya keskin polisajlı 2 ağız, yüksek talaş açılı takım kullanın. İlerlemeyi çok düşürmeyin; ince talaş sürtünür, ısınır ve yapışır. Soğutma: alkol bazlı sprey veya MQL.',
+ '5x':'Al-Mg alaşımları uzun ve kıvrık talaş verir, talaş takıma sarılabilir. Sürekli hava üflemesi veya MQL ile talaşı kesim bölgesinden uzaklaştırın. Kenar çapağı orta düzeydedir.',
+ '6x':'İşlenebilirliği iyi, talaşı kırılır. 2 ağız polisajlı karbür router standart seçimdir. Yüzey kalitesi için önerilen devire yakın çalışın.',
+ '2x':'Bakırlı (Al-Cu) alaşım: talaş iyi kırılır ama aşındırıcıdır, takım aşınması 6xxx’e göre fazladır. Korozyona hassastır; soğutucu kalıntısını parça üzerinde bırakmayın, işlem sonrası temizleyin.',
+ '7x':'Yüksek dayanımlı Al-Zn alaşımı: kısa talaş verir, işlenebilirliği iyidir, takım aşınması 6061’den fazladır. Kenar çatlağına hassas olabilir; keskin takım kullanın ve köreldiğinde değiştirin.',
+ li:'Alüminyum-lityum: aşındırıcıdır, takım ömrü 2024’e göre kısadır. Al-Li talaşları ve hurdası diğer alüminyum hurdasından ayrı toplanmalıdır (geri dönüşüm ayrımı).'};
+
+const KIN=[0.010,0.012,0.016,0.020,0.025,0.032,0.040,0.050,0.063,0.071,0.080,0.090,0.100,0.125,0.160,0.190,0.250];
+const KMM=[0.5,0.8,1.0,1.2,1.5,1.6,2.0,2.5,3.0,4.0,5.0,6.0];
+const TIP={router:'Router',freze:'Parmak freze',kure:'Küresel',matkap:'Matkap'};
+const DEF_TOOLS=[
+['r1','router','Router 1/8" 2 ağız',3.175,2,.5,'karbur',135,12.7],
+['r2','router','Router 1/8" O-flute tek ağız',3.175,1,0,'karbur',135,12.7],
+['r3','router','Router 3/16" 2 ağız',4.7625,2,.5,'karbur',135,15.9],
+['r4','router','Router 1/4" 2 ağız',6.35,2,.5,'karbur',135,19],
+['r5','router','Router 1/4" O-flute tek ağız',6.35,1,0,'karbur',135,19],
+['r6','router','Router 1/4" 3 ağız (finiş)',6.35,3,.5,'karbur',135,19],
+['r7','router','Router 3/8" 2 ağız',9.525,2,.5,'karbur',135,25.4],
+['r8','router','Router 1/2" 2 ağız',12.7,2,.5,'karbur',135,31.8],
+['r9','router','Router Ø6 mm 2 ağız',6,2,.5,'karbur',135,18],
+['f1','freze','Parmak freze Ø6',6,2,.5],
+['f2','freze','Parmak freze Ø10',10,3,.5],
+['s1','freze','Seco JHP770 Ø12 R2.5 (alüminyum)',12,4,2.5,'karbur',135,24],
+['s2','freze','Seco JS565 Ø12 pahlı köşe (kaba, genel)',12,5,0,'karbur',135,30],
+['m1','matkap','#40 matkap (0.098")',2.4892,2,0,'karbur',135],
+['m2','matkap','#30 matkap (0.1285")',3.2639,2,0,'karbur',135],
+['m3','matkap','#21 matkap (0.159")',4.0386,2,0,'karbur',135],
+['m4','matkap','#11 matkap (0.191")',4.8514,2,0,'karbur',135],
+['m5','matkap','1/4" matkap',6.35,2,0,'karbur',135],
+['m6','matkap','Ø3.3 matkap',3.3,2,0,'karbur',140],
+['m7','matkap','Ø4.2 matkap',4.2,2,0,'karbur',140],
+['m8','matkap','Ø6.8 matkap',6.8,2,0,'karbur',140],
+['m10','matkap','HSS matkap Ø10',10,2,0,'hss',118]
+].map(a=>({id:a[0],tip:a[1],ad:a[2],d:a[3],z:a[4],r:a[5],m:a[6]||'karbur',aci:a[7]||135,l:a[8]||0}));
+const RIVET=[[2.4892,'3/32" (2.4 mm)','#40'],[3.2639,'1/8" (3.2 mm)','#30'],[4.0386,'5/32" (4.0 mm)','#21'],[4.8514,'3/16" (4.8 mm)','#11']];
+
+let SET=LS.get('cnc.set',null)||{};if(!SET.r)SET.r={min:6000,max:24000,f:20000};
+let TOOLS=LS.get('cnc.tools',null)||DEF_TOOLS.map(t=>({...t}));
+if(LS.get('cnc.defv',1)<2){['s1','s2'].forEach(id=>{if(!TOOLS.some(t=>t.id===id))TOOLS.push({...DEF_TOOLS.find(t=>t.id===id)})});LS.set('cnc.defv',2);if(LS.get('cnc.tools',null))LS.set('cnc.tools',TOOLS)}
+let MINI=null;
+
+/* ---------- çizim ---------- */
+function gauge(k,unit,lo,rec,hi,max,alt){
+ const p=x=>cl(x/max*100,0,100);
+ return `<div class="g"><div class="k">${k}</div><div class="v">${num(rec)}<span class="u">${unit}</span></div><div class="alt">${alt}</div><div class="bar" role="img" aria-label="${k}: ${num(lo)} ile ${num(hi)} arası, tezgâh ${num(max)}"><span class="rng" style="left:${p(lo)}%;width:${Math.max(.8,p(hi)-p(lo))}%"></span><span class="mk" style="left:${p(rec)}%"></span></div><div class="gl"><span>min ${num(lo)}</span><span>maks ${num(hi)}</span><span>router ${num(max)}</span></div></div>`;
+}
+function sideSvg({t,D,R=0,drill=false,aci=135,z=0,passes=1}){
+ const W=400,H=160,cx=200,top=40;
+ const k=Math.min(70/Math.max(t,z,.1),56/D);
+ const tp=Math.max(3,t*k),wp=Math.max(8,D*k),x0=cx-wp/2,base=top+tp;
+ const yE=Math.min(H-4,top+z*k);
+ let tool;
+ if(drill){const th=Math.min(yE-12,(wp/2)/Math.tan(aci/2*PI/180));tool=`<path d="M${x0} 6V${yE-th}L${cx} ${yE}L${x0+wp} ${yE-th}V6Z"/>`}
+ else{const rp=Math.min(wp/2,R/D*wp);tool=`<path d="M${x0} 6V${yE-rp}Q${x0} ${yE} ${x0+rp} ${yE}H${x0+wp-rp}Q${x0+wp} ${yE} ${x0+wp} ${yE-rp}V6Z"/>`}
+ let pl='';for(let i=1;i<passes;i++){const y=top+(yE-top)*i/passes;pl+=`<line x1="${x0-26}" y1="${y}" x2="${x0+wp+26}" y2="${y}"/>`}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Takım ve sac kesiti, yandan"><rect x="0" y="${base}" width="${W}" height="${H-base}" fill="var(--line)"/><path d="M0 ${base}H${W}" stroke="var(--mut)" stroke-width="2"/><rect x="0" y="${top}" width="${W}" height="${tp}" fill="var(--mut)" opacity=".45"/><g fill="var(--ink)">${tool}</g><g stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4">${pl}</g><path d="M${x0+wp+8} ${yE}h44" stroke="var(--red)" stroke-width="2"/></svg>`;
+}
+const rowsHtml=rows=>`<table class="tbl kv"><tbody>${rows.map(r=>`<tr class="hd"><td><span class="sy">${r[0]}</span>${r[1]}</td><td>${r[2]}</td></tr><tr class="ex"><td colspan="2">${r[3]||''}</td></tr>`).join('')}</tbody></table>`;
+const list=(h,a)=>a.length?`<h3>${h}</h3><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+
+/* ---------- form ---------- */
+const sMat=$('#s-mat'),sKal=$('#s-kal'),sTool=$('#s-tool');
+sMat.innerHTML=Object.keys(SER).map(k=>`<optgroup label="${SER[k]}">`+SAC.filter(a=>a.s==k).map(a=>`<option value="${a.id}">${esc(a.ad)} · ${esc(a.spec.split(' · ')[0])}</option>`).join('')+'</optgroup>').join('');
+sKal.innerHTML=`<optgroup label="inç · ASTM B209 / AMS">${KIN.map(t=>`<option value="${(t*IN).toFixed(4)}">${t.toFixed(3)}" · ${(t*IN).toFixed(2)} mm</option>`).join('')}</optgroup><optgroup label="mm · EN 485">${KMM.map(t=>`<option value="${t.toFixed(4)}">${t.toFixed(1)} mm · ${(t/IN).toFixed(3)}"</option>`).join('')}</optgroup><option value="x">Özel kalınlık…</option>`;
+sKal.value=(0.04*IN).toFixed(4);
+function fillTools(){const cur=sTool.value;sTool.innerHTML=[['router','Router çakıları'],['freze','Parmak frezeler'],['matkap','Matkaplar']].map(g=>{const L=TOOLS.filter(t=>t.tip===g[0]);return L.length?`<optgroup label="${g[1]}">${L.map(t=>`<option value="${esc(t.id)}">${esc(t.ad)} · DC ${num(t.d,2)}, Z${t.z}${t.tip==='matkap'?', '+t.aci+'°':', RE '+num(t.r,2)}</option>`).join('')}</optgroup>`:''}).join('');if([...sTool.options].some(o=>o.value===cur))sTool.value=cur;}
+const tById=id=>TOOLS.find(t=>t.id===id);
+function pick(t){if(!t)return;$('#s-d').value=+t.d.toFixed(4);$('#s-z').value=t.z;$('#s-r').value=t.r??0;$('#s-a').value=t.aci??135;$('#s-m').value=t.m||'karbur';}
+function limits(){const S=SET.r;$('#s-smin').value=S.min;$('#s-smax').value=S.max;$('#s-fmax').value=S.f;$('#s-limt').textContent=`${num(S.max)} min⁻¹ · ${num(S.f)} mm/dk`;}
+function readLim(){const S=SET.r,a=val('#s-smin'),b=val('#s-smax'),c=val('#s-fmax');if(a>=0)S.min=a;if(b>0)S.max=b;if(c>0)S.f=c;if(S.min>S.max)S.min=0;LS.set('cnc.set',SET);limits();}
+
+/* ---------- hesap ---------- */
+function sCalc(){
+ const a=SAC.find(x=>x.id===sMat.value),S=SET.r,kv=sKal.value,cust=kv==='x';
+ $('#s-kcw').hidden=!cust;$('#s-kuw').hidden=!cust;
+ const t=cust?val('#s-kc')*($('#s-ku').value==='in'?IN:1):parseFloat(kv),tin=t/IN;
+ $('#s-spec').innerHTML=`<b>${esc(a.ad)}</b><span><em>Seri</em> ${SER[a.s]}</span><span><em>ISO 209 / EN 573</em> ${a.en}</span><span><em>Spesifikasyon</em> ${a.spec}</span><span><em>ISO 513</em> N (demir dışı)</span>`;
+ const tool=tById(sTool.value),tip=tool?tool.tip:'router';
+ $('#sf').dataset.op=tip==='matkap'?'delme':'router';
+ const D=val('#s-d'),z=Math.max(1,Math.round(val('#s-z')||1)),hss=$('#s-m').value==='hss',tName=tool?tool.ad:'Takım';
+ if(!(D>0)||!(t>0)){$('#s-res').innerHTML='<p class="warn">Çap ve kalınlık sıfırdan büyük olmalı.</p>';MINI=null;updMini();return}
+ const W=[];
+ const mat=[`<b>Temper.</b> ${TEMPER[a.tmp]||a.tmp}`,`<b>Kullanım.</b> ${a.use}`,`<b>İşleme davranışı.</b> ${CATN[a.cat]}`];
+ if(a.clad)mat.push('<b>Alclad.</b> Her iki yüzde ince saf alüminyum kaplama vardır; korozyon koruması bu katmandadır. Yüzeyi çizmeyin, koruyucu filmi kesimde mümkünse sökmeyin, vakum masasını ve sacın altını temiz tutun. Çapak almada çelik fırça kullanmayın.');
+ const qual=['<b>Kenar ve çapak.</b> Kenar durumu çizimde ISO 13715 işaretiyle verilir; belirtilmemişse keskin kenarları kırın ve çapak bırakmayın.','<b>Yüzey.</b> Kesim kenarı pürüzlülüğü çizimdeki Ra değerine göre (ISO 21920 / ISO 1302) kontrol edilir; Ra 3.2 µm sık istenen değerdir.','<b>İlk parça.</b> Havacılık işlerinde ilk parça muayenesi AS9102 (FAI) ile kayıt altına alınır; malzeme sertifikası ve lot / döküm numarası izlenebilir olmalıdır.','<b>Önceliklendirme.</b> Bu değerler başlangıç noktasıdır; onaylı proses kartı ve müşteri spesifikasyonu her zaman geçerlidir. Parametre değişikliğini kayıt altına alın.'];
+
+ if(tip==='matkap'){
+  const aci=val('#s-a')||135;
+  const vc=[100*a.v,200*a.v].map(x=>hss?x*.4:x),fn=[.012*D*a.f,.025*D*a.f].map(x=>hss?x*.8:x);
+  const rLo=vc[0]*1000/(PI*D),rHi=vc[1]*1000/(PI*D);
+  const nLo=cl(rLo,S.min,S.max),nHi=cl(rHi,S.min,S.max),nRec=cl(lerp(rLo,rHi,.5),S.min,S.max);
+  if(rLo>S.max)W.push(`Bu çap için en az ${num(rLo)} min⁻¹ gerekir; mil ${num(S.max)} ile sınırlı. İlerleme bu devire göre hesaplandı.`);
+  if(rHi<S.min)W.push(`Önerilen devir routerın en düşük devrinin (${num(S.min)}) altında; vc üst sınırı aşılıyor. Daha büyük çap veya farklı tezgâh düşünün.`);
+  const fr=(fn[0]+fn[1])/2,fRaw=[fn[0]*nLo,fr*nRec,fn[1]*nHi];
+  if(fRaw[2]>S.f)W.push(`Maks ilerleme router sınırına (${num(S.f)} mm/dk) çekildi.`);
+  const f=fRaw.map(x=>Math.min(x,S.f));
+  const tipL=(D/2)/Math.tan(aci/2*PI/180),zt=t+tipL+.5,vcR=PI*D*nRec/1000;
+  const rv=RIVET.find(r=>Math.abs(r[0]-D)<.02);
+  const rows=[
+   ['n','İş mili devri',`${num(nRec)} min⁻¹`,`n = vc × 1000 / (π × DC). Matkapta vc, router çakısına göre düşüktür; uç merkezinde kesme hızı sıfıra iner, çevre ısınması sınırlıdır. Aralık: ${num(nLo)}–${num(nHi)} min⁻¹.`],
+   ['vc','Kesme hızı',`${num(vcR)} m/dk · ${num(vcR*3.28084)} SFM`,`Karbür matkap için ${num(vc[0])}–${num(vc[1])} m/dk (malzeme katsayısı ×${a.v}). Fazla vc kenarda yanma ve sıvanma yapar.`],
+   ['fn','Devir başı ilerleme',`${num(fn[0],3)}–${num(fn[1],3)} mm`,`fn = (0.012–0.025) × DC × malzeme katsayısı ×${a.f}. İnç karşılığı ${num(fn[0]/IN,4)}–${num(fn[1]/IN,4)}". vf = fn × n.`],
+   ['vf','Tabla ilerlemesi',`${num(f[1])} mm/dk`,`${num(fr,3)} mm × ${num(nRec)} min⁻¹. Çıkış çapağı artarsa alt sınıra (${num(f[0])} mm/dk) inin.`],
+   ['L','Uç boyu',`${num(tipL,2)} mm`,`L = (DC/2) / tan(SIG/2), SIG ${aci}°. 135° uç ince sacda kendini merkezler ve çıkış çapağı azdır; 118° daha uzun uç bırakır.`],
+   ['Z','Son derinlik',`${num(-zt,2)} mm · ${num(-zt/IN,4)}"`,`Z0 sac üst yüzeyi. t (${num(t,2)} mm) + uç boyu + 0.5 mm emniyet: matkap tam çapıyla sacdan çıkar, delik konik kalmaz.`],
+   ['G81','Çevrim','Tek hamle',`Sac kalınlığı ${num(t/D,2)}×DC; gagalama (G83) gerekmez. R düzlemi 2 mm.`]];
+  if(rv)rows.push(['e','Perçin kenar mesafesi',`≥ ${num(2*D,1)} mm`,`${rv[2]} matkap ${rv[1]} perçin deliği içindir. Genel uygulama: kenar mesafesi en az 2×D, perçin aralığı 4–6×D (${num(4*D,1)}–${num(6*D,1)} mm). Çizim ve onarım el kitabı (SRM) esastır.`]);
+  const strat=['<b>Delik kalitesi.</b> Dar toleranslı deliklerde iki aşamalı delin (pilot + son çap) veya rayba kullanın; delik çapını çizimdeki toleransa göre tampon mastarla kontrol edin.','<b>Çıkış çapağı.</b> İnce sacda çıkışta çapak ve sac kalkması olur: altta spoilboard veya destek kullanın. Paket delmede (stack) levhaları ayırıp aralarındaki çapağı alın; levhalar arası çapak havacılıkta kabul edilmez.','<b>Soğutma.</b> MQL veya alkol bazlı sprey; matkap kanalında talaş birikmesine izin vermeyin.'];
+  const steps=[`n = ${num(lerp(vc[0],vc[1],.5))} × 1000 / (π × ${num(D,3)}) = ${num(lerp(rLo,rHi,.5))} min⁻¹${lerp(rLo,rHi,.5)>S.max?` → router sınırı ${num(S.max)}`:''}`,`fn = ${num(fr,3)} mm (aralık ortası)`,`vf = ${num(fr,3)} × ${num(nRec)} = ${num(fr*nRec)} mm/dk${fr*nRec>S.f?` → sınır ${num(S.f)}`:''}`,`Z = ${num(t,3)} + ${num(tipL,3)} + 0.5 = ${num(zt,3)} mm`];
+  const code=`(${a.ad} ${a.spec.split(' · ')[0]} T=${tin.toFixed(3)}IN)\n(${tName} DC${D.toFixed(3)} SIG${aci})\nT1 M06\nS${Math.round(nRec)} M03\nG98 G81 X0. Y0. Z-${zt.toFixed(3)} R2. F${Math.round(f[1])}\nG80`;
+  const card=`MALZEME : ${a.ad} (${a.spec})\nKALINLIK: ${tin.toFixed(3)}" / ${t.toFixed(2)} mm\nTAKIM   : ${tName} | DC ${D.toFixed(3)} | SIG ${aci}° | ${hss?'HSS':'HM'}\nn       : ${Math.round(nRec)} min-1  (min ${Math.round(nLo)} / maks ${Math.round(nHi)})\nfn      : ${fr.toFixed(3)} mm/dev\nvf      : ${Math.round(f[1])} mm/dk  (${(f[1]/IN).toFixed(1)} IPM)\nZ son   : -${zt.toFixed(3)} mm  (G81, R2)`;
+  return render({n:[nLo,nRec,nHi],f,max:S.max,fmax:S.f,nAlt:`önerilen · vc ${num(vcR)} m/dk`,rows,W,mat,strat,qual,steps,code,card,
+   pic:sideSvg({t,D,drill:true,aci,z:zt}),cap:'Yandan kesit: sac (koyu gri), spoilboard (açık gri), matkap ucu çıkışta.'});
+ }
+
+ const R=Math.max(0,val('#s-r')||0);
+ if(R>D/2+1e-9)W.push('Köşe radüsü RE, DC/2’den büyük olamaz.');
+ const vc=[250*a.v,700*a.v].map(x=>hss?x*.35:x);
+ const rLo=vc[0]*1000/(PI*D),rHi=vc[1]*1000/(PI*D),rRec=lerp(rLo,rHi,.6);
+ const nLo=cl(rLo,S.min,S.max),nHi=cl(rHi,S.min,S.max),nRec=cl(rRec,S.min,S.max);
+ if(rLo>S.max)W.push(`Bu çapta önerilen kesme hızı için en az ${num(rLo)} min⁻¹ gerekir; mil ${num(S.max)} ile sınırlı. İlerleme bu devire göre düşürüldü; daha büyük çap verim sağlar.`);
+ if(rHi<S.min)W.push(`Önerilen devir routerın en düşük devrinin (${num(S.min)}) altında; vc üst sınırı aşılıyor.`);
+ const zf={1:1.25,2:1,3:.85}[z]||.75,thin=t<.8?.85:1;
+ const fzB=[.008*D,.016*D],fz=fzB.map(x=>x*zf*a.f*thin*(hss?.8:1)),fzR=(fz[0]+fz[1])/2;
+ const fRaw=[fz[0]*z*nLo,fzR*z*nRec,fz[1]*z*nHi];
+ if(fRaw[2]>S.f)W.push(`Maks ilerleme router sınırına (${num(S.f)} mm/dk) çekildi.`);
+ const f=fRaw.map(x=>Math.min(x,S.f));
+ const sp=$('#s-bit').value==='sp',into=Math.max(.2,R+.05);
+ const depth=sp?t+into:t-.1;
+ if(!sp&&t<=.2)W.push('Sac çok ince; onion skin yerine spoilboard’a girin.');
+ const apMax=.5*D,passes=Math.max(1,Math.ceil(depth/apMax)),per=depth/passes;
+ if(tool&&tool.l&&depth>tool.l)W.push(`Toplam derinlik (${num(depth,2)} mm) takımın kesme boyunu APMX ${num(tool.l,1)} mm aşıyor.`);
+ const L=val('#s-len'),tm=L>0&&f[1]>0?passes*L/f[1]:null;
+ const vcR=PI*D*nRec/1000,hm=fzR*2/PI;
+ const rows=[
+  ['n','İş mili devri',`${num(nRec)} min⁻¹`,`Önerilen vc aralığının (${num(vc[0])}–${num(vc[1])} m/dk) %60 noktasından hesaplanır. Alüminyumda yüksek devir talaşın ağza yapışmasını azaltır ve yüzeyi iyileştirir. Router sınırı ${num(S.max)} min⁻¹.`],
+  ['vc','Kesme hızı',`${num(vcR)} m/dk · ${num(vcR*3.28084)} SFM`,`Takım çevresinin malzemeye göre hızı (ISO 3002). Karbürle alüminyumda sınırı genelde mil devri belirler, takım değil. Malzeme katsayısı ×${a.v}.`],
+  ['fz','Diş başı ilerleme (chipload)',`${num(fzR/IN,4)}" · ${num(fzR,3)} mm`,`Aralık ${num(fz[0]/IN,4)}–${num(fz[1]/IN,4)}" (${num(fz[0],3)}–${num(fz[1],3)} mm). Çok düşük fz sürtünme, ısı ve talaş yapışması (BUE) yapar; çok yüksek fz takım kırılma riskini artırır.`],
+  ['hm','Ortalama talaş kalınlığı',`${num(hm,3)} mm`,`Kanal kesimde (ae = DC) hm ≈ 0.64 × fz. Takım üreticileri değerleri çoğu zaman hm ile verir; katalogla karşılaştırırken bunu kullanın.`],
+  ['vf','Tabla ilerlemesi',`${num(f[1])} mm/dk`,`vf = fz × ZEFP × n = ${num(fzR,3)} × ${z} × ${num(nRec)}. İnç karşılığı ${num(f[1]/IN,1)} IPM.`],
+  ['ap','Paso derinliği',`${passes} × ${num(per,2)} mm`,`Router mili rijitliği için en fazla 0.5 × DC = ${num(apMax,2)} mm alınır. ${passes>1?'Birden fazla paso: her pasoda talaş tahliyesi kolaylaşır, takım sapması azalır.':'Sac tek pasoda kesilir.'}`],
+  ['Z','Son derinlik',`${num(-depth,2)} mm · ${num(-depth/IN,4)}"`,sp?`Z0 sac üst yüzeyi. Spoilboard’a ${num(into,2)} mm girilir (RE + 0.05 mm, en az 0.2 mm); daha az girilirse sacın alt kenarında radüs veya çapak kalır.`:'Z0 sac üst yüzeyi. Son 0.1 mm bırakılır, parça kaymaz; kesim sonrası elle kırılıp çapak alınır.'],
+  ['vfp','Dalış ilerlemesi',`${num(f[1]*.3)}–${num(f[1]*.5)} mm/dk`,'vf’nin %30–50’si. Takım merkezden kesmiyorsa düz dalış yapmayın, rampa veya önceden açılmış delik kullanın.'],
+  ['α','Rampa açısı',t<=D*.5?'Doğrudan dalış veya 2–3°':'2–3°','Helis veya zikzak rampa. İnce sacda kısa rampa yeterlidir; uzun rampa gereksiz yere kesim süresini uzatır.'],
+  ['Ri','İç köşe en küçük radüs',`${num(D/2,2)} mm · ${num(D/2/IN,4)}"`,'Takım iç köşede kendi yarıçapını bırakır. Çizimdeki iç köşe radüsü bundan küçükse daha küçük çaplı takım seçin.'],
+  ['RE','Köşe radüsü',R>0?`${num(R,2)} mm`:'0 (keskin)',R>0?'Köşe kırılmasını önler, takım ömrünü uzatır. Boydan kesimde yalnız spoilboard’a giriş derinliğini etkiler.':'Keskin köşe kırılmaya hassastır; ilerlemede alt sınırdan başlayın.']];
+ if(tm!=null)rows.push(['t','Kesim süresi',tm<1?`${num(tm*60)} sn`:`${num(Math.floor(tm))} dk ${num((tm%1)*60)} sn`,`${num(L)} mm kontur × ${passes} paso, önerilen vf ile. Hızlı hareket ve dalış süreleri dahil değildir.`]);
+ const strat=[];
+ if(z===1)strat.push('<b>Tek ağız O-flute.</b> Talaş cebi en büyük takımdır; yapışkan ve tavlı alaşımlarda en iyi talaş tahliyesini verir. İlerleme 2 ağıza göre ×1.25 alınmıştır.');
+ if(z===2)strat.push('<b>2 ağız.</b> Alüminyum sacda standart seçim: talaş tahliyesi ile kenar kalitesi dengelidir.');
+ if(z>=3)strat.push(`<b>${z} ağız.</b> Boydan kesimde talaş sıkıştırabilir; kontur finişinde tercih edin. Diş başı ilerleme ×${zf} düşürülmüştür.`);
+ if(t<.8)strat.push('<b>İnce sac.</b> Vakum tutuşu zayıf olabilir. Küçük parçalara 2–4 köprü (tab, 1.5–3 mm) bırakın veya onion skin kullanın; diş başı ilerleme %15 düşürülmüştür.');
+ if(sp&&R>.15)strat.push(`<b>Köşe radüsü ve spoilboard.</b> RE ${num(R,2)} mm olduğu için spoilboard’a ${num(into,2)} mm girildi. Spoilboard’u düzenli yüzeyleyin; aşınmış yüzey vakum kaybı yapar.`);
+ strat.push('<b>Kesim yönü.</b> Dış konturda saat yönü tersi, iç konturda saat yönü (tırmanma frezeleme, G41) kenar kalitesini artırır ve çapağı azaltır.');
+ strat.push('<b>Soğutma.</b> MQL / yağ buharı veya alkol bazlı sprey; kuru kesimde sürekli hava üflemesi şarttır. Soğutucu müşteri onaylı olmalıdır.');
+ const steps=[`n = ${num(lerp(vc[0],vc[1],.6))} × 1000 / (π × ${num(D,3)}) = ${num(rRec)} min⁻¹${rRec>S.max?` → router sınırı ${num(S.max)}`:''}`,`fz = (0.008–0.016) × DC = ${num(fzB[0],3)}–${num(fzB[1],3)} mm`,`× ağız ${zf} × malzeme ${a.f} × ince sac ${thin}${hss?' × HSS 0.8':''} = ${num(fz[0],3)}–${num(fz[1],3)} mm`,`vf = ${num(fzR,4)} × ${z} × ${num(nRec)} = ${num(fRaw[1])} mm/dk${fRaw[1]>S.f?` → sınır ${num(S.f)}`:''}`,`Derinlik = ${num(t,3)} ${sp?'+ '+num(into,2):'− 0.1'} = ${num(depth,3)} mm → ${passes} paso`];
+ const card=`MALZEME : ${a.ad} (${a.spec})\nKALINLIK: ${tin.toFixed(3)}" / ${t.toFixed(2)} mm\nTAKIM   : ${tName} | DC ${D.toFixed(3)} | ZEFP ${z} | RE ${R.toFixed(2)} | ${hss?'HSS':'HM'}\nn       : ${Math.round(nRec)} min-1  (min ${Math.round(nLo)} / maks ${Math.round(nHi)})\nfz      : ${(fzR/IN).toFixed(4)}" / ${fzR.toFixed(3)} mm\nvf      : ${Math.round(f[1])} mm/dk  (${(f[1]/IN).toFixed(1)} IPM)  min ${Math.round(f[0])} / maks ${Math.round(f[2])}\nap      : ${passes} x ${per.toFixed(2)} mm   Z son: -${depth.toFixed(2)} mm\nDalis vf: ${Math.round(f[1]*.3)}-${Math.round(f[1]*.5)} mm/dk`;
+ render({n:[nLo,nRec,nHi],f,max:S.max,fmax:S.f,nAlt:`önerilen · vc ${num(vcR)} m/dk`,rows,W,mat,strat,qual,steps,card,
+  pic:sideSvg({t,D,R,z:depth,passes}),cap:`Yandan kesit: sac ${tin.toFixed(3)}" (koyu gri), spoilboard (açık gri), kırmızı kesikli çizgiler paso sınırları.`});
+}
+function render(o){
+ $('#s-res').innerHTML=`<div class="big">${gauge('İş mili devri n','min⁻¹',o.n[0],o.n[1],o.n[2],o.max,o.nAlt)}${gauge('Tabla ilerlemesi vf','mm/dk',o.f[0],o.f[1],o.f[2],o.fmax,num(o.f[1]/IN,1)+' inç/dk (IPM)')}</div>`
+ +`<div class="pic">${o.pic}</div><p class="cap">${o.cap}</p>`
+ +o.W.map(w=>`<div class="warn">${w}</div>`).join('')
+ +rowsHtml(o.rows)
+ +`<h3>Hesap adımları</h3><ol class="step">${o.steps.map(s=>`<li>${s}</li>`).join('')}</ol><p class="cap">min değerler: vc ve fz alt sınırları; maks değerler: üst sınırlar. Hepsi router devir ve ilerleme sınırına göre kırpılır.</p>`
+ +list('Malzeme',o.mat)+list('Takım ve kesim stratejisi',o.strat)+list('Kalite ve muayene',o.qual)
+ +`<h3>Ayar kartı</h3><div class="code">${esc(o.card)}</div><button class="btn sm copy" type="button">Kopyala</button>`
+ +(o.code?`<h3>Örnek blok (Fanuc tarzı)</h3><div class="code">${esc(o.code)}</div><button class="btn sm copy" type="button">Kopyala</button>`:'');
+ MINI={s:o.n[1],f:o.f[1]};updMini();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const t=b.previousElementSibling.textContent;try{navigator.clipboard.writeText(t).then(()=>{b.textContent='Kopyalandı'},()=>{b.textContent='Kopyalanamadı'})}catch(x){b.textContent='Kopyalanamadı'}});
+sMat.addEventListener('change',sCalc);sKal.addEventListener('change',sCalc);
+sTool.addEventListener('change',()=>{pick(tById(sTool.value));sCalc()});
+['#s-d','#s-z','#s-r','#s-a','#s-m','#s-bit','#s-len','#s-kc','#s-ku'].forEach(i=>$(i).addEventListener('input',sCalc));
+['#s-smin','#s-smax','#s-fmax'].forEach(i=>$(i).addEventListener('change',()=>{readLim();sCalc()}));
+
+
+/* ---------- takımlar ---------- */
+let editId=null;
+const tTip=$('#t-tip');
+function tForm(t){
+ editId=t?t.id:null;$('#t-h').textContent=t?'Takımı düzenle':'Yeni takım';
+ tTip.value=t?(t.tip==='kure'?'freze':t.tip):'router';$('#t-ad').value=t?t.ad:'';$('#t-d').value=t?+t.d.toFixed(4):'';$('#t-du').value='mm';
+ $('#t-z').value=t?t.z:2;$('#t-l').value=t&&t.l?t.l:'';$('#t-r').value=t?t.r:.5;$('#t-a').value=t?t.aci:135;$('#t-m').value=t?t.m:'karbur';$('#t-err').hidden=true;tTipUi();
+}
+function tTipUi(){const d=tTip.value==='matkap';$('#t-aw').hidden=!d;$('#t-rw').hidden=d;}
+tTip.addEventListener('change',tTipUi);
+function tRender(){
+ const fl=document.querySelector('input[name=tfl]:checked').value;
+ const L=TOOLS.filter(t=>fl==='hepsi'||t.tip===fl||(fl==='freze'&&t.tip==='kure'));
+ $('#t-list').innerHTML='<thead><tr><th>Takım</th><th>Tip</th><th>DC</th><th>ZEFP</th><th>RE / SIG</th><th>APMX</th><th></th></tr></thead><tbody>'+
+ (L.length?L.map(t=>`<tr><td data-l="Takım">${esc(t.ad)}${t.m==='hss'?' <span class="tag">HSS</span>':''}</td><td data-l="Tip">${TIP[t.tip]}</td><td data-l="DC">${num(t.d,3)} mm · ${num(t.d/IN,4)}"</td><td data-l="ZEFP">${t.z}</td><td data-l="RE / SIG">${t.tip==='matkap'?t.aci+'°':'RE '+num(t.r,2)}</td><td data-l="APMX">${t.l?num(t.l,1)+' mm':'–'}</td><td><div class="act"><button class="btn sm" type="button" data-e="${esc(t.id)}">Düzenle</button><button class="btn sm red" type="button" data-x="${esc(t.id)}">Sil</button></div></td></tr>`).join(''):'<tr><td colspan="7">Bu tipte takım yok. Soldan ekleyin.</td></tr>')+'</tbody>';
+}
+function tSaved(){LS.set('cnc.tools',TOOLS);tRender();const ps=sTool.value;fillTools();if(sTool.value!==ps)pick(tById(sTool.value));sCalc();}
+$('#t-save').addEventListener('click',()=>{
+ const d=val('#t-d')*($('#t-du').value==='in'?IN:1),z=Math.round(val('#t-z')),tip=tTip.value;
+ const r=tip==='matkap'?0:Math.max(0,val('#t-r')||0),aci=val('#t-a')||135;
+ const err=!(d>0)?'Çap (DC) girin.':!(z>=1)?'Ağız sayısı (ZEFP) en az 1 olmalı.':(tip!=='matkap'&&r>d/2)?'Köşe radüsü (RE) çapın yarısından büyük olamaz.':'';
+ if(err){$('#t-err').textContent=err;$('#t-err').hidden=false;return}
+ const ad=$('#t-ad').value.trim()||`${TIP[tip]} Ø${num(d,2)}`;
+ const o={id:editId||'u'+Date.now(),tip,ad,d,z,r,aci,m:$('#t-m').value,l:Math.max(0,val('#t-l')||0)};
+ const i=TOOLS.findIndex(t=>t.id===o.id);if(i>=0)TOOLS[i]=o;else TOOLS.push(o);
+ tSaved();tForm(null);
+});
+$('#t-new').addEventListener('click',()=>tForm(null));
+$('#t-list').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.e){tForm(tById(b.dataset.e));$('#tf').scrollIntoView({block:'start'});return}
+ if(b.dataset.x){if(b.dataset.ok){TOOLS=TOOLS.filter(t=>t.id!==b.dataset.x);if(editId===b.dataset.x)tForm(null);tSaved()}else{b.dataset.ok='1';b.textContent='Emin misiniz?'}}
+});
+$('#t-reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.ok){TOOLS=DEF_TOOLS.map(t=>({...t}));delete b.dataset.ok;b.textContent='Önerilen listeye dön';tSaved()}else{b.dataset.ok='1';b.textContent='Kendi takımlarınız silinir, tekrar basın'}});
+$$('input[name=tfl]').forEach(r=>r.addEventListener('change',tRender));
+
+/* ---------- G/M kod ---------- */
+const GC=[
+['G00 / G0','Hızlı konumlama (kesme yok)','Ortak'],['G01 / G1','Doğrusal kesme, F ile','Ortak'],['G02 / G2','Saat yönünde dairesel interpolasyon','Ortak'],['G03 / G3','Saat tersi dairesel interpolasyon','Ortak'],
+['G04 / G4','Bekleme. Fanuc: X/P saniye; Sinumerik: G4 F(saniye) veya S(devir)','Ortak'],['G17 G18 G19','Çalışma düzlemi XY / ZX / YZ','Ortak'],['G40','Takım radüs telafisi iptal','Ortak'],['G41 / G42','Radüs telafisi sol / sağ (G41: tırmanma frezeleme)','Ortak'],
+['G53','Makine koordinatında hareket (tek blok)','Ortak'],['G54–G59','İş parçası sıfır noktaları','Ortak'],['G90 / G91','Mutlak / artımsal ölçü','Ortak'],['G94 / G95','Dakika başı / devir başı ilerleme','Ortak'],
+['G10','Programdan ofset veya veri yazma','Fanuc'],['G15 / G16','Polar koordinat kapalı / açık','Fanuc'],['G20 / G21','İnç / mm','Fanuc'],['G28','Referans noktasına dönüş (ara nokta üzerinden)','Fanuc'],['G43 H_','Takım boyu telafisi +','Fanuc'],['G49','Takım boyu telafisi iptal','Fanuc'],
+['G52','Yerel koordinat sistemi','Fanuc'],['G68 / G69','Koordinat döndürme açık / kapalı','Fanuc'],['G73','Yüksek hızlı gagalama (kısa geri çekme)','Fanuc'],
+['G80','Sabit çevrim iptal','Fanuc'],['G81','Delme çevrimi','Fanuc'],['G83','Gagalama delme, Q gaga boyu','Fanuc'],
+['G98 / G99','Çevrim sonunda başlangıç / R düzlemine dönüş','Fanuc'],['G05.1 Q1','AI kontur kontrol (ileri bakış) açık','Fanuc'],
+['G70 / G71','İnç / mm','Sinumerik'],['G500','Ayarlanabilir sıfır noktası iptal','Sinumerik'],['G60','Hassas duruş (köşede tam dur)','Sinumerik'],['G64','Sürekli yol modu','Sinumerik'],['G642','Toleranslı köşe yumuşatma','Sinumerik'],
+['TRANS / ATRANS','Programlanabilir kaydırma, mutlak / eklemeli','Sinumerik'],['ROT / AROT','Koordinat döndürme','Sinumerik'],['SCALE / ASCALE','Ölçekleme','Sinumerik'],['MIRROR / AMIRROR','Aynalama','Sinumerik'],['SUPA','Tüm kaydırmaları bastır (blok içinde)','Sinumerik'],
+['CYCLE81','Delme, merkezleme','Sinumerik'],['CYCLE83','Derin delik gagalama','Sinumerik'],
+['CYCLE800','Döner düzlem (5 eksen eğik işleme)','Sinumerik'],['CYCLE832','Yüksek hız ayarları (tolerans, mod)','Sinumerik'],['T… D…','Takım seçimi ve kesici ofseti (D1)','Sinumerik'],['MSG("…")','Operatöre ekranda mesaj','Sinumerik'],
+['R1=…','R parametresi (değişken)','Sinumerik'],['DEF REAL …','Yerel değişken tanımı','Sinumerik'],['IF … ENDIF','Koşullu blok','Sinumerik'],['WHILE … ENDWHILE','Döngü','Sinumerik'],['GOTOF / GOTOB','İleri / geri etikete atla','Sinumerik'],
+['TRAORI / TRAFOOF','5 eksen yön transformasyonu aç / kapat','Sinumerik'],['M17 / RET','Alt program sonu','Sinumerik'],
+['M00','Program durdur','M'],['M01','Opsiyonel durdur','M'],['M02','Program sonu','M'],['M03','Mil saat yönünde','M'],['M04','Mil saat tersi','M'],['M05','Mil dur','M'],['M06','Takım değiştir','M'],
+['M07','Sis / hava soğutma (makineye göre)','M'],['M08','Soğutma sıvısı açık','M'],['M09','Soğutma kapalı','M'],['M30','Program sonu, başa dön','M'],['M98 / M99','Alt program çağır / sonu (Fanuc)','M']];
+function gRender(){
+ const q=$('#g-q').value.trim().toLowerCase(),fl=document.querySelector('input[name=gfl]:checked').value;
+ const L=GC.filter(g=>(fl==='hepsi'||g[2]===fl)&&(!q||(g[0]+' '+g[1]).toLowerCase().includes(q)));
+ $('#g-list').innerHTML=L.length?L.map(g=>`<div><b>${esc(g[0])}</b><span>${esc(g[1])}<small>${g[2]==='M'?'M kodu':g[2]}</small></span></div>`).join(''):'<p class="note">Aramaya uyan kod yok.</p>';
+}
+$('#g-q').addEventListener('input',gRender);$$('input[name=gfl]').forEach(r=>r.addEventListener('change',gRender));
+
+/* ---------- çevirici ---------- */
+const CONV=[['Uzunluk','mm','inç',1/IN,25.4],['Kesme hızı vc','m/dk','SFM',3.28084,300],['İlerleme vf','mm/dk','inç/dk (IPM)',1/IN,2540],['Diş başı fz / devir başı fn','mm','inç',1/IN,.05],['Yüzey pürüzlülüğü Ra','µm','µin',39.3701,3.2],['Basınç (vakum, hava)','bar','psi',14.5038,6]];
+const fmt=x=>isFinite(x)?String(+x.toPrecision(7)):'';
+$('#c-list').innerHTML=CONV.map((c,i)=>`<div class="cr"><span class="ct">${c[0]}</span><div class="f" style="margin:0"><label for="ca${i}">${c[1]}</label><input id="ca${i}" type="number" step="any" inputmode="decimal" data-i="${i}" data-s="a" value="${c[4]}"></div><div class="f" style="margin:0"><label for="cb${i}">${c[2]}</label><input id="cb${i}" type="number" step="any" inputmode="decimal" data-i="${i}" data-s="b"></div></div>`).join('');
+function conv(i,side){const c=CONV[i],a=$('#ca'+i),b=$('#cb'+i);
+ if(side==='a'){const x=parseFloat(a.value);b.value=a.value===''?'':fmt(c[3]?x*c[3]:x*9/5+32)}else{const x=parseFloat(b.value);a.value=b.value===''?'':fmt(c[3]?x/c[3]:(x-32)*5/9)}}
+CONV.forEach((c,i)=>conv(i,'a'));
+$('#c-list').addEventListener('input',e=>{const t=e.target;if(t.dataset.i!=null)conv(+t.dataset.i,t.dataset.s)});
+const NUMD=[.228,.221,.213,.209,.2055,.204,.201,.199,.196,.1935,.191,.189,.185,.182,.18,.177,.173,.1695,.166,.161,.159,.157,.154,.152,.1495,.147,.144,.1405,.136,.1285,.12,.116,.113,.111,.11,.1065,.104,.1015,.0995,.098,.096,.0935,.089,.086,.082,.081,.0785,.076,.073,.07,.067,.0635,.0595,.055,.052,.0465,.043,.042,.041,.04];
+const LET=[.234,.238,.242,.246,.25,.257,.261,.266,.272,.277,.281,.29,.295,.302,.316,.323,.332,.339,.348,.358,.368,.377,.386,.397,.404,.413];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const DR=[...NUMD.map((v,i)=>['#'+(i+1),v,'Numaralı']),...LET.map((v,i)=>[String.fromCharCode(65+i),v,'Harfli']),...Array.from({length:32},(_,i)=>{const n=i+1,g=gcd(n,64);return [(n/g)+'/'+(64/g)+'"',n/64,'Kesirli']})].sort((a,b)=>a[1]-b[1]);
+function cNear(){
+ const x=val('#c-dv'),inch=$('#c-du').value==='in'?x:x/IN;
+ if(!(inch>0)){$('#c-near').innerHTML='';return}
+ const L=DR.map(d=>[...d,d[1]-inch]).sort((a,b)=>Math.abs(a[3])-Math.abs(b[3])).slice(0,6).sort((a,b)=>a[1]-b[1]);
+ $('#c-near').innerHTML=`<thead><tr><th>Matkap</th><th>Tür</th><th>inç</th><th>mm</th><th>Fark</th></tr></thead><tbody>${L.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[2]}</td><td>${d[1].toFixed(4)}</td><td>${num(d[1]*IN,3)}</td><td style="color:${Math.abs(d[3]*IN)<.01?'var(--red)':'inherit'}">${d[3]>=0?'+':''}${num(d[3]*IN,3)} mm</td></tr>`).join('')}</tbody>`;
+}
+$('#c-all').innerHTML=`<thead><tr><th>Matkap</th><th>Tür</th><th>inç</th><th>mm</th></tr></thead><tbody>${DR.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[2]}</td><td>${d[1].toFixed(4)}</td><td>${num(d[1]*IN,3)}</td></tr>`).join('')}</tbody>`;
+$('#c-dv').addEventListener('input',cNear);$('#c-du').addEventListener('change',cNear);
+
+/* ---------- gezinme ---------- */
+const VIEWS=['sac','tol','takimlar','kodlar','cevirici'];
+let cur='sac';
+function updMini(){const m=cur==='sac'&&MINI;$('#mini').classList.toggle('on',!!m);if(m){$('#mi-s').textContent=num(m.s);$('#mi-f').textContent=num(m.f)}}
+function route(){let h=location.hash.slice(1);if(!VIEWS.includes(h))h=LS.get('cnc.view','sac');if(!VIEWS.includes(h))h='sac';cur=h;
+ $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+h));
+ $$('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+h;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');try{a.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}else a.removeAttribute('aria-current')});
+ LS.set('cnc.view',h);updMini();}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+
+/* ---------- başlangıç ---------- */
+limits();sMat.value='6061t6';fillTools();if(tById('r4'))sTool.value='r4';pick(tById(sTool.value));
+tForm(null);tRender();sCalc();gRender();cNear();route();
+}
+</script>
+<style>
+#sf[data-op=delme] .mill{display:none}
+#sf:not([data-op=delme]) .drl{display:none}
+</style>
+<script>if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}</script>
+</body>
+</html>
